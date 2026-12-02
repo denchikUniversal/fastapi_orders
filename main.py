@@ -2,7 +2,7 @@ from http.client import HTTPException
 
 from fastapi import FastAPI
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 app = FastAPI()
 
@@ -10,10 +10,42 @@ app = FastAPI()
 BALANCE = {}
 
 class OperationRequest(BaseModel):
-    wallet_name: str
-    amount: float
-    description: str | None = None
+    wallet_name: str = Field(..., description="Name of the wallet", max_length=127)
+    amount: float = Field(..., description="Amount of the operation", gt=0)
+    description: str | None = Field(None, description="Description of the operation", max_length=255)
+
+    @field_validator("amount")
+    def amount_must_be_positive(cls, value) -> float:
+        if value <= 0:
+            raise ValueError("Amount must be positive")
+        return value
+
+    @field_validator("wallet_name")
+    def wallet_name_must_not_be_empty(cls, value) -> str:
+        v = value.strip()
+        if not v:
+            raise ValueError("Wallet name must not be empty")
+        return v
+
+
+class CreateWalletRequest(BaseModel):
+    name: str = Field(..., description="Name of the wallet", max_length=127)
+    initial_balance: float = Field(..., description="Initial balance of the wallet", ge=0)
+
+    @field_validator("name")
+    def wallet_name_must_not_be_empty(cls, value) -> str:
+        v = value.strip()
+        if not v:
+            raise ValueError("name must not be empty")
+        return v
+
+    @field_validator("initial_balance")
+    def balance_not_negative(cls, value) -> float:
+        if value < 0:
+            raise ValueError("initial_balance must be a non-negative number")
+        return value
     
+
 
 @app.get("/balance")
 def get_balance(wallet_name: str | None = None):
@@ -26,17 +58,17 @@ def get_balance(wallet_name: str | None = None):
     return {"balance": BALANCE[wallet_name]}
 
 
-@app.post("/wallets/{name}")
-def create_wallet(name: str, initial_balance: float = 0):
-    if name in BALANCE:
+@app.post("/wallets")
+def create_wallet(wallet: CreateWalletRequest):
+    if wallet.name in BALANCE:
         raise HTTPException(status_code=400, detail="Wallet already exists")
 
-    BALANCE[name] = initial_balance
+    BALANCE[wallet.name] = wallet.initial_balance
 
     return {
-        "message": f"Wallet {name} created", 
-        "wallet": name, 
-        "balance": BALANCE[name]
+        "message": f"Wallet {wallet.name} created", 
+        "wallet": wallet.name, 
+        "balance": BALANCE[wallet.name]
         }
 
 
@@ -61,9 +93,6 @@ def add_income(operation: OperationRequest):
 def add_expense(operation: OperationRequest):
     if operation.wallet_name not in BALANCE:
         raise HTTPException(status_code=404, detail="Wallet not found")
-
-    if operation.amount <= 0:
-        raise HTTPException(status_code=400, detail="Amount must be positive")
 
     if BALANCE[operation.wallet_name] < operation.amount:
         raise HTTPException(status_code=400, detail="Insufficient funds", available_balance=BALANCE[operation.wallet_name])
