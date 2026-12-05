@@ -1,38 +1,54 @@
-BALANCE : dict[str, float] = {}
+from decimal import Decimal
 
-def is_wallet_exists(wallet_name: str) -> bool:
-    return wallet_name in BALANCE
-
-
-def get_all_wallets() -> dict[str, float]:
-    return BALANCE.copy()
+from app.db import SessionLocal
+from app.model import Wallet
+from sqlalchemy.orm import Session
 
 
-def add_income(wallet_name: str, amount: float):
-    if not is_wallet_exists(wallet_name):
+def is_wallet_exists(db: Session, wallet_name: str) -> bool:
+	return db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first() is not None
+
+
+def get_all_wallets(db: Session) -> list[Wallet]:
+    return db.query(Wallet).all()
+
+
+def add_income(db: Session, wallet_name: str, amount: Decimal) -> Wallet:
+    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
+
+    if not wallet:
         raise ValueError("Wallet not found")
 
-    BALANCE[wallet_name] += amount
-    return BALANCE[wallet_name]
+    wallet.amount += amount
+    return wallet
 
 
-def get_wallet_balance_by_name(wallet_name: str) -> float:
-    if not is_wallet_exists(wallet_name):
-        raise ValueError("Wallet not found")
-    return BALANCE[wallet_name]
 
+def get_wallet_balance_by_name(db: Session, wallet_name: str) -> Wallet:
+    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
 
-def add_expense(wallet_name: str, amount: float):
-    if not is_wallet_exists(wallet_name):
+    if not wallet:
         raise ValueError("Wallet not found")
 
-    if BALANCE[wallet_name] < amount:
-        raise ValueError("Insufficient funds")
+    return wallet
 
-    BALANCE[wallet_name] -= amount
 
-def create_wallet(wallet_name: str):
-    if is_wallet_exists(wallet_name):
+def add_expense(db: Session, wallet_name: str, amount: Decimal) -> Wallet:
+    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
+
+    if not wallet:
+        raise ValueError("Wallet not found")
+
+    wallet.amount -= amount
+    return wallet
+
+def create_wallet(db: Session, wallet_name: str) -> Wallet:
+    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
+    
+    if is_wallet_exists(db, wallet_name):
         raise ValueError("Wallet already exists")
 
-    BALANCE[wallet_name] = 0.0
+    wallet = Wallet(wallet_name=wallet_name, amount=0.0)
+    db.add(wallet)
+    db.refresh(wallet)
+    return wallet

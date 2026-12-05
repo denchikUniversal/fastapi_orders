@@ -1,13 +1,14 @@
-from pydantic import BaseModel, Field, field_validator
+from decimal import Decimal
 
+from pydantic import BaseModel, Field, field_validator
 
 class OperationRequest(BaseModel):
     wallet_name: str = Field(..., description="Name of the wallet", max_length=127)
-    amount: float = Field(..., description="Amount of the operation", gt=0)
+    amount: Decimal = Field(..., description="Amount of the operation", gt=0)
     description: str | None = Field(None, description="Description of the operation", max_length=255)
 
     @field_validator("amount")
-    def amount_must_be_positive(cls, value) -> float:
+    def amount_must_be_positive(cls, value) -> Decimal:
         if value <= 0:
             raise ValueError("Amount must be positive")
         return value
@@ -22,7 +23,7 @@ class OperationRequest(BaseModel):
 
 class CreateWalletRequest(BaseModel):
     name: str = Field(..., description="Name of the wallet", max_length=127)
-    initial_balance: float = Field(..., description="Initial balance of the wallet", ge=0)
+    initial_balance: Decimal = Field(..., description="Initial balance of the wallet", ge=0)
 
     @field_validator("name")
     def wallet_name_must_not_be_empty(cls, value) -> str:

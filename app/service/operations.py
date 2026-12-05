@@ -2,30 +2,32 @@ from fastapi import HTTPException
 
 from app.schemas import OperationRequest
 from app.repository import wallets as wallets_repository
+from app.db import SessionLocal
+from sqlalchemy.orm import Session
 
 
-def add_income(operation: OperationRequest):
-    if not wallets_repository.is_wallet_exists(operation.wallet_name):
+def add_income(db: Session, operation: OperationRequest):
+    if not wallets_repository.is_wallet_exists(db, operation.wallet_name):
         raise HTTPException(status_code=404, detail="Wallet not found")
 
-    new_balance = wallets_repository.add_income(operation.wallet_name, operation.amount)
+    wallet = wallets_repository.add_income(db, operation.wallet_name, operation.amount)
+    
+    db.commit()
     return {
         "message": "Income added successfully", 
-        "balance": new_balance
+        "balance": wallet.amount
     }
 
 
 
-def add_expense(operation: OperationRequest):
-    if not wallets_repository.is_wallet_exists(operation.wallet_name):
+def add_expense(db: Session, operation: OperationRequest):
+    if not wallets_repository.is_wallet_exists(db, operation.wallet_name):
         raise HTTPException(status_code=404, detail="Wallet not found")
 
-    balance = wallets_repository.get_wallet_balance_by_name(operation.wallet_name)
-    if balance < operation.amount:
-        raise HTTPException(status_code=400, detail="Insufficient balance")
+    wallet = wallets_repository.add_expense(db, operation.wallet_name, operation.amount)
 
-    new_balance = wallets_repository.add_expense(operation.wallet_name, operation.amount)
+    db.commit()
     return {
         "message": "Expense added successfully",
-        "balance": new_balance
+        "balance": wallet.amount
     }
