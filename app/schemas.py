@@ -37,4 +37,13 @@ class CreateWalletRequest(BaseModel):
         if value < 0:
             raise ValueError("initial_balance must be a non-negative number")
         return value
+
+
+class UserRequest(BaseModel):
+    login: str = Field(..., max_length=120)
+
+class UserResponse(UserRequest):
+    # model_config превращает SQLAlchemy model в Pydantic model
+    model_config = {"from_attributes": True}
+    id: int
     
