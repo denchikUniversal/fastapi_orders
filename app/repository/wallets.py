@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-from app.db import SessionLocal
 from app.model import Wallet
 from sqlalchemy.orm import Session
 

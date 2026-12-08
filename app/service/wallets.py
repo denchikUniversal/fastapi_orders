@@ -1,7 +1,6 @@
 from fastapi import HTTPException
 from app.repository import wallets as wallets_repo
 from app.schemas import CreateWalletRequest
-from app.db import SessionLocal
 from sqlalchemy.orm import Session
 
 def get_wallet(db: Session, wallet_name: str | None = None):
