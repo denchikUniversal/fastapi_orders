@@ -1,11 +1,15 @@
 from fastapi import HTTPException
+from app.model import User
 from app.repository import wallets as wallets_repo
 from app.schemas import CreateWalletRequest
 from sqlalchemy.orm import Session
 
-def get_wallet(db: Session, wallet_name: str | None = None):
+def get_wallet(db: Session, current_user: User, wallet_name: str | None = None):
     if wallet_name is None:
-        raise HTTPException(status_code=400, detail="Wallet name is required")
+        wallets = wallets_repo.get_all_wallets(db, current_user.id)
+        return {
+            "total_balance": sum([w.balance for w in wallets])
+        }
 
     if not wallets_repo.is_wallet_exists(db, wallet_name):
         raise HTTPException(status_code=404, detail="Wallet not found")
@@ -17,7 +21,7 @@ def get_wallet(db: Session, wallet_name: str | None = None):
     }
 
 
-def create_wallet(db: Session, wallet: CreateWalletRequest):
+def create_wallet(db: Session, current_user: User, wallet: CreateWalletRequest):
     if wallets_repo.is_wallet_exists(db, wallet.name):
         raise HTTPException(status_code=400, detail="Wallet already exists")
 
