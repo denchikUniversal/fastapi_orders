@@ -51,7 +51,7 @@ class OperationService:
         
         return {
             "message": "Income added successfully",
-            "balance": wallet.amount,
+            "balance": wallet.balance,
         }
 
     def add_expense(self, user: User, operation: OperationRequest):
@@ -59,7 +59,7 @@ class OperationService:
         if not wallet:
             raise HTTPException(status_code=404, detail="Wallet not found")
 
-        if wallet.amount < operation.amount:
+        if wallet.balance < operation.amount:
             raise HTTPException(status_code=400, detail="Insufficient funds")
 
         self.repo.update_balance(wallet, -operation.amount)
@@ -67,6 +67,6 @@ class OperationService:
 
         return {
             "message": "Expense added successfully",
-            "balance": wallet.amount,
+            "balance": wallet.balance,
         }
 

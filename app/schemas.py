@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.enum import CurrencyEnum
+
 class OperationRequest(BaseModel):
     wallet_name: str = Field(..., description="Name of the wallet", max_length=127)
     amount: Decimal = Field(..., description="Amount of the operation", gt=0)
@@ -24,6 +26,7 @@ class OperationRequest(BaseModel):
 class CreateWalletRequest(BaseModel):
     name: str = Field(..., description="Name of the wallet", max_length=127)
     initial_balance: Decimal = Field(..., description="Initial balance of the wallet", ge=0)
+    currency: CurrencyEnum = CurrencyEnum.UAH
 
     @field_validator("name")
     def wallet_name_must_not_be_empty(cls, value) -> str:
@@ -47,3 +50,11 @@ class UserResponse(UserRequest):
     model_config = {"from_attributes": True}
     id: int
     
+
+class WalletResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
+    id: int
+    name: str
+    balance: Decimal
+    currency: CurrencyEnum
