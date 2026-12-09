@@ -5,6 +5,8 @@ from sqlalchemy import ForeignKey
 from app.db import Base
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.enum import CurrencyEnum
+
 class User(Base):
     __tablename__ = "user"
 
@@ -19,3 +21,5 @@ class Wallet(Base):
     name: Mapped[str]
     balance: Mapped[Decimal] = mapped_column(default=0.0)
     user_id: Mapped[int] = mapped_column(ForeignKey('user.id'), nullable=False)
+
+    currency: Mapped[CurrencyEnum]
