@@ -1,19 +1,19 @@
 from decimal import Decimal
 
-from app.model import Wallet
+from app.model import User, Wallet
 from sqlalchemy.orm import Session
 
 
-def is_wallet_exists(db: Session, wallet_name: str) -> bool:
-	return db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first() is not None
+def is_wallet_exists(db: Session, user_id: int,  wallet_name: str) -> bool:
+	return db.query(Wallet).filter(Wallet.wallet_name == wallet_name, Wallet.user_id == user_id).first() is not None
 
 
-def get_all_wallets(db: Session) -> list[Wallet]:
-    return db.query(Wallet).all()
+def get_all_wallets(db: Session, user_id: int) -> list[Wallet]:
+    return db.query(Wallet).filter(User.id == user_id, Wallet.user_id == user_id).all()
 
 
-def add_income(db: Session, wallet_name: str, amount: Decimal) -> Wallet:
-    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
+def add_income(db: Session, user_id: int, wallet_name: str, amount: Decimal) -> Wallet:
+    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name, Wallet.user_id == user_id).first()
 
     if not wallet:
         raise ValueError("Wallet not found")
@@ -23,8 +23,8 @@ def add_income(db: Session, wallet_name: str, amount: Decimal) -> Wallet:
 
 
 
-def get_wallet_balance_by_name(db: Session, wallet_name: str) -> Wallet:
-    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
+def get_wallet_balance_by_name(db: Session, user_id: int, wallet_name: str) -> Wallet:
+    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name, Wallet.user_id == user_id).first()
 
     if not wallet:
         raise ValueError("Wallet not found")
@@ -32,8 +32,8 @@ def get_wallet_balance_by_name(db: Session, wallet_name: str) -> Wallet:
     return wallet
 
 
-def add_expense(db: Session, wallet_name: str, amount: Decimal) -> Wallet:
-    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
+def add_expense(db: Session, user_id: int, wallet_name: str, amount: Decimal) -> Wallet:
+    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name, Wallet.user_id == user_id).first()
 
     if not wallet:
         raise ValueError("Wallet not found")
@@ -41,13 +41,8 @@ def add_expense(db: Session, wallet_name: str, amount: Decimal) -> Wallet:
     wallet.amount -= amount
     return wallet
 
-def create_wallet(db: Session, wallet_name: str) -> Wallet:
-    wallet = db.query(Wallet).filter(Wallet.wallet_name == wallet_name).first()
-    
-    if is_wallet_exists(db, wallet_name):
-        raise ValueError("Wallet already exists")
-
-    wallet = Wallet(wallet_name=wallet_name, amount=0.0)
+def create_wallet(db: Session, user_id: int, wallet_name: str) -> Wallet:
+    wallet = Wallet(wallet_name=wallet_name, amount=0.0, user_id=user_id)
     db.add(wallet)
     db.refresh(wallet)
     return wallet

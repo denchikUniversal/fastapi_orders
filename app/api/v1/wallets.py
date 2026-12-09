@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from app.dependency import get_db
+from app.dependency import get_db, get_current_user
+from app.model import User
 from app.service import wallets as wallet_service
 from app.schemas import CreateWalletRequest
 from sqlalchemy.orm import Session
@@ -8,12 +9,20 @@ from sqlalchemy.orm import Session
 router = APIRouter()
 
 @router.get("/balance")
-def get_balance(wallet_name: str | None = None, db: Session = Depends(get_db)):
-    return wallet_service.get_wallet(db, wallet_name)
+def get_balance(
+    wallet_name: str | None = None, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+    ):
+    return wallet_service.get_wallet(db, current_user, wallet_name)
     
 
 
 @router.post("/wallets")
-def create_wallet(wallet: CreateWalletRequest, db: Session = Depends(get_db)):
-    return wallet_service.create_wallet(db, wallet)
+def create_wallet(
+    wallet: CreateWalletRequest, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+    ):
+    return wallet_service.create_wallet(db, current_user, wallet)
     
