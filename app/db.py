@@ -17,7 +17,6 @@ Base = declarative_base()
 
 from typing import Generator
 from sqlalchemy.orm import Session
-# ... ваша инициализация engine и SessionLocal ...
 
 def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
